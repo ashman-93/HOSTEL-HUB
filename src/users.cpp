@@ -3,6 +3,31 @@
 // Data owned here: student, staff and warden accounts.
 #include "hostelhub.h"
 
+#include <fstream>    // read and write files
+#include <iomanip>    // setw, for neat tables
+#include <utility>    // swap
+
+// Staff register
+int    staffId[MAX_STAFF];
+string staffName[MAX_STAFF];
+string staffPass[MAX_STAFF];
+int    staffCount = 0;
+
+// Warden login
+string wardenUser = "";
+string wardenPass = "";
+
+// Helpers used only in this file
+void sortStudents();
+int  searchStudent(int low, int high, int key);
+bool askPassword(string correct);
+int  readInt(string prompt);
+void registerStudent();
+void removeStudent();
+void changePassword();
+void listStudents();
+
+
 // Student data: parallel arrays (only this file touches them).
 int    regNo[MAX_STUDENTS];
 string stuName[MAX_STUDENTS];
