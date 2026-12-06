@@ -35,8 +35,31 @@ string stuRoom[MAX_STUDENTS];
 string stuPass[MAX_STUDENTS];
 int    stuCount = 0;
 
+// Removes a hidden '\r' that Windows may leave at the end of a line
+void trimCR(string &s) {
+    if (!s.empty() && s[s.size() - 1] == '\r') s.erase(s.size() - 1);
+}
+
 void loadUsers() {
-        // ---- staff: staffId,name,password ----
+    // ---- students: regNo,name,room,password ----
+    stuCount = 0;
+    ifstream in("data/students.txt");
+    if (!in) {
+        cout << "Warning: data/students.txt not found.\n";
+    } else {
+        string idText;
+        while (stuCount < MAX_STUDENTS && getline(in, idText, ',')) { 
+            getline(in, stuName[stuCount], ',');            
+            getline(in, stuRoom[stuCount], ',');
+            getline(in, stuPass[stuCount], '\n');                       
+            trimCR(stuPass[stuCount]);
+            regNo[stuCount] = stoi(idText);                   
+            stuCount++;                                           
+        }
+        in.close();
+    }
+  
+    // ---- staff: staffId,name,password ----
     staffCount = 0;
     ifstream sf("data/staff.txt");
     if (!sf) {
@@ -46,6 +69,7 @@ void loadUsers() {
         while (staffCount < MAX_STAFF && getline(sf, idText, ',')) {
             getline(sf, staffName[staffCount], ',');
             getline(sf, staffPass[staffCount], '\n'); // the password, the last field
+            trimCR(staffPass[staffCount]);
             staffId[staffCount] = stoi(idText);
             staffCount++; // move to the next free row
         }
@@ -57,40 +81,131 @@ void loadUsers() {
     if (af) {
         getline(af, wardenUser, ',');
         getline(af, wardenPass, '\n');
+        trimCR(wardenPass);
         af.close();
     }
 
     sortStudents();
 }
 
+
 void saveUsers() {
-    // TODO: write every student back to data/students.txt (ofstream, overwrite).
-    //       Same for staff and admin.
+    ofstream out("data/students.txt");
+    for (int i = 0; i < stuCount; i++)
+        out << regNo[i] << "," << stuName[i] << "," << stuRoom[i] << "," << stuPass[i] << endl;
+    out.close();
+
+    ofstream sf("data/staff.txt");
+    for (int i = 0; i < staffCount; i++)                                        
+        sf << staffId[i] << "," << staffName[i] << "," << staffPass[i] << endl;   
+    sf.close();
+
+    ofstream af("data/admin.txt");                                             
+    af << wardenUser << "," << wardenPass << endl;                      
+    af.close();
 }
+
 
 int findStudent(int key) {
-    // TODO: recursive binary search on regNo[0 .. stuCount-1]; return index or -1.
-    //       Tip: write a helper search(low, high, key) that calls itself.
-    return -1;
+    return searchStudent(0, stuCount - 1, key);
 }
 
-int studentLogin() {
-    // TODO: ask for reg #, findStudent(), allow 3 password attempts.
-    //       Return the student's index on success, -1 on failure.
-    cout << "[Student login not built yet - using demo student]\n";
-    return 0;
+int searchStudent(int low, int high, int key) {
+    if (low > high) return -1;                     //  base case: not found
+    int mid = (low + high) / 2;
+    if (regNo[mid] == key) return mid;              //  found it
+    if (key < regNo[mid])
+        return searchStudent(low, mid - 1, key);        //  search left half
+    return searchStudent(mid + 1, high, key);           //  search right half
+}
+
+int readInt(string prompt) {
+    int x;
+    cout << prompt;
+    while (!(cin >> x)) {             // true when the user typed letters
+        cin.clear();                    //  reset cin's error flag
+        cin.ignore(1000, '\n');        //  throw away the bad line
+        cout << "Please enter a number: ";
+    }
+    return x;
+}
+
+void sortStudents() {
+    for (int pass = 0; pass < stuCount - 1; pass++)
+        for (int j = 0; j < stuCount - 1 - pass; j++)
+            if (regNo[j] > regNo[j + 1]) {
+                swap(regNo[j], regNo[j + 1]);
+                swap(stuName[j], stuName[j + 1]);
+                swap(stuRoom[j], stuRoom[j + 1]);
+                swap(stuPass[j], stuPass[j + 1]);
+            }
+}
+
+bool askPassword(string correct) {
+    string p;
+    for (int attempt = 1; attempt <= 3; attempt++) {                
+        cout << "Password: ";
+        cin >> p;
+        if (p == correct) 
+        return true;                                     
+        cout << "Wrong password. " << 3 - attempt << " attempt(s) left.\n";   
+    }
+    cout << "Too many wrong attempts.\n";
+    return false;                                                      
 }
 
 bool staffLogin() {
-    // TODO: staff ID + password from staff.txt, 3 attempts.
-    cout << "[Staff login not built yet - demo access]\n";
-    return true;
+    int id = readInt("Staff ID: ");
+    for (int i = 0; i < staffCount; i++) {       // linear search (staff list is small)
+        if (staffId[i] == id) {
+            if (askPassword(staffPass[i])) {
+                cout << "Welcome, " << staffName[i] << "!\n";
+                return true;
+            }
+            return false;
+        }
+    }
+    cout << "Unknown staff ID.\n";
+    return false;
 }
 
 bool wardenLogin() {
-    // TODO: warden password from admin.txt, 3 attempts.
-    cout << "[Warden login not built yet - demo access]\n";
-    return true;
+    string user;
+    cout << "Username: ";
+    cin >> user;
+    if (user != wardenUser) { cout << "Unknown user.\n"; return false; }
+    return askPassword(wardenPass);
+}
+
+int studentLogin() {
+    int r = readInt("Registration #: ");
+    int s = findStudent(r);                              
+    if (s == -1) {                              
+        cout << "No student with that registration number.\n";
+        return -1;
+    }
+    if (askPassword(stuPass[s])) {                      
+        cout << "Welcome, " << stuName[s] << "!\n";     
+        return s;                              
+    }
+    return -1;
+}
+
+
+
+void removeStudent() {
+    int r = readInt("Registration # to remove: ");
+    int s = findStudent(r);
+    if (s == -1) { cout << "Not found.\n"; return; }
+    for (int i = s; i < stuCount - 1; i++) {     // shift everyone after s up one place
+        regNo[i]   = regNo[i + 1];                 
+        stuName[i] = stuName[i + 1];
+        stuRoom[i] = stuRoom[i + 1];                        
+        stuPass[i] = stuPass[i + 1];
+    }
+    stuCount--;                                         
+    saveUsers();
+    cout << "Student removed.\n";
 }
 
 void wardenUserMenu() {
@@ -109,10 +224,38 @@ void wardenUserMenu() {
     } while (choice != 0);
 }
 
+void registerStudent() {
+    if (stuCount == MAX_STUDENTS) { cout << "Register is full.\n"; return; }
+    int r = readInt("New registration #: ");
+    if (findStudent(r) != -1) {
+        cout << "That registration number already exists.\n";
+        return;
+    }
+    regNo[stuCount] = r;
+    cin.ignore();                    // eat the leftover Enter before getline
+    cout << "Name: ";     getline(cin, stuName[stuCount]);
+    cout << "Room: ";     getline(cin, stuRoom[stuCount]);
+    cout << "Password: "; cin >> stuPass[stuCount];
+    stuCount++;
+    sortStudents();                  // keep the list in order for binary search
+    saveUsers();                     // write the new student to file
+    cout << "Student registered.\n";
+}
+
+void changePassword() {
+    int r = readInt("Registration #: ");
+    int s = findStudent(r);
+    if (s == -1) { cout << "Not found.\n"; return; }
+    cout << "New password: ";
+    cin >> stuPass[s];
+    saveUsers();
+    cout << "Password changed.\n";
+}
+
 
 string getStudentName(int s) {
     if (s >= 0 && s < stuCount) return stuName[s];
-    return "Demo Student";      // TODO: remove once loading works
+    return "Unknown";
 }
 
 int getStudentRegNo(int s) {
@@ -122,4 +265,13 @@ int getStudentRegNo(int s) {
 
 int getStudentCount() {
     return stuCount;
+}
+
+void listStudents() {
+    if (stuCount == 0) { cout << "No students registered.\n"; return; }
+    cout << left << setw(10) << "Reg #" << setw(22) << "Name" << "Room\n";
+    for (int i = 0; i < stuCount; i++)                                 
+        cout << left << setw(10) << regNo[i]                           
+             << setw(22) << stuName[i] << stuRoom[i] << "\n";            
+    cout << "Total: " << stuCount << " student(s)\n";
 }
