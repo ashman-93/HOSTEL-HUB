@@ -36,10 +36,31 @@ string stuPass[MAX_STUDENTS];
 int    stuCount = 0;
 
 void loadUsers() {
-    // TODO: open data/students.txt, check it opened,
-    //       read each line with getline(..., ',') into the arrays, stuCount++.
-    //       Same for data/staff.txt and data/admin.txt.
-    //       Then sort students by reg # (bubble sort) so findStudent works.
+        // ---- staff: staffId,name,password ----
+    staffCount = 0;
+    ifstream sf("data/staff.txt");
+    if (!sf) {
+        cout << "Warning: data/staff.txt not found.\n";
+    } else {
+        string idText;
+        while (staffCount < MAX_STAFF && getline(sf, idText, ',')) {
+            getline(sf, staffName[staffCount], ',');
+            getline(sf, staffPass[staffCount], '\n'); // the password, the last field
+            staffId[staffCount] = stoi(idText);
+            staffCount++; // move to the next free row
+        }
+        sf.close();
+    }
+
+    // ---- warden: username,password ----
+    ifstream af("data/admin.txt");
+    if (af) {
+        getline(af, wardenUser, ',');
+        getline(af, wardenPass, '\n');
+        af.close();
+    }
+
+    sortStudents();
 }
 
 void saveUsers() {
@@ -73,10 +94,21 @@ bool wardenLogin() {
 }
 
 void wardenUserMenu() {
-    // TODO: menu: register student (reject duplicate reg #), remove user
-    //       (shift arrays, count--), change password; sort and save after changes.
-    cout << "[Manage users - coming soon]\n";
+    int choice;
+    do {
+        cout << "\nMANAGE USERS\n [1] Register\n [2] Remove\n [3] Change password\n [4] List\n [0] Back\n";
+        choice = readInt(" Enter choice: ");
+        switch (choice) {
+            case 1: registerStudent(); break;
+            case 2: removeStudent(); break;
+            case 3: changePassword(); break;
+            case 4: listStudents(); break;
+            case 0: break;
+            default: cout << "Invalid choice.\n";
+        }
+    } while (choice != 0);
 }
+
 
 string getStudentName(int s) {
     if (s >= 0 && s < stuCount) return stuName[s];
