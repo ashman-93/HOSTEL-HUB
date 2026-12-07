@@ -5,7 +5,7 @@
 
 int    attendance[MAX_STUDENTS][DAYS];   // 1 = IN, 0 = OUT
 int    guestMeals[MAX_STUDENTS];
-string menu[7][3];                       // day x (breakfast, lunch, dinner)
+string menu[7][3];           dhsggfhdht                 // day x (breakfast, lunch, dinner)
 
 void loadMess() {
     // TODO: read data/mess_nov.txt into attendance[][] and guestMeals[],
