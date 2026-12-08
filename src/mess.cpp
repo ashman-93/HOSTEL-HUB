@@ -14,10 +14,42 @@ string menu[7][3];                        // day x (breakfast, lunch, dinner)
 void loadMess() {
     // TODO: read data/mess_nov.txt into attendance[][] and guestMeals[],
     //       read data/menu.txt into menu[7][3]. If a file is missing, mark everyone IN.
+    // 1. Defaults first: everyone IN, no guests, so the arrays never hold garbage
+    for (int s = 0; s < MAX_STUDENTS; s++) {
+        guestMeals[s] = 0;
+        for (int d = 0; d < DAYS; d++) attendance[s][d] = 1;
+    }
+    for (int d = 0; d < 7; d++)
+        for (int k = 0; k < 3; k++) menu[d][k] = "TBD";
+
+    // 2. Overwrite the defaults with file data, only if the file exists
+    ifstream f("data/mess_nov.txt");
+    if (f) {
+        for (int s = 0; s < MAX_STUDENTS; s++) {
+            if (!(f >> guestMeals[s])) break;          // file ended early
+            for (int d = 0; d < DAYS; d++) f >> attendance[s][d];
+        }
+    }
+
+    ifstream m("data/menu.txt");
+    if (m) {
+        for (int d = 0; d < 7; d++)
+            for (int k = 0; k < 3; k++) getline(m, menu[d][k]);
+    }
 }
 
 void saveMess() {
     // TODO: write attendance, guest meals and menu back to their files.
+     ofstream f("data/mess_nov.txt");
+    for (int s = 0; s < MAX_STUDENTS; s++) {
+        f << guestMeals[s];
+        for (int d = 0; d < DAYS; d++) f << ' ' << attendance[s][d];
+        f << '\n';
+    }
+
+    ofstream m("data/menu.txt");
+    for (int d = 0; d < 7; d++)
+        for (int k = 0; k < 3; k++) m << menu[d][k] << '\n';
 }
 
 void messStudentMenu(int s) {
