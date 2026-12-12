@@ -13,15 +13,41 @@ int items[MAX_ORDERS][ITEM_TYPES], returned[MAX_ORDERS][ITEM_TYPES];
 int orderCount = 0;
 int itemRate[ITEM_TYPES] = {40, 40, 60, 80, 30, 50};   // Rs per item
 
+static int readNum(const string &msg) {
+    int x; cout << msg; while (!(cin >> x)) { cin.clear(); cin.ignore(1000, '\n'); cout << "Number: "; } return x;
+}
 static int calcOrder(const int *row, int &qty) {       // pointer to item row + ref qty
-    qty = 0; int rs = 0;
-    for (int t = 0; t < ITEM_TYPES; t++) { qty += *(row + t); rs += *(row + t) * itemRate[t]; }
-    return rs;
+    qty = 0; int rs = 0; for (int t = 0; t < ITEM_TYPES; t++) { qty += *(row + t); rs += *(row + t) * itemRate[t]; } return rs;
 }
 static int searchOrder(int low, int high, int key) {   // recursive binary search
-    if (low > high) return -1;
-    int mid = (low + high) / 2;
+    if (low > high) return -1; int mid = (low + high) / 2;
     return (orderId[mid] == key) ? mid : (key < orderId[mid] ? searchOrder(low, mid - 1, key) : searchOrder(mid + 1, high, key));
+}
+static int countPending(int i, int reg) {              // recursive pending-item count
+    if (i >= orderCount) return 0; int qty = 0;
+    if (orderStatus[i] != 3 && (reg == 0 || orderReg[i] == reg)) calcOrder(items[i], qty);
+    return qty + countPending(i + 1, reg);
+}
+static void countMissing(int idx, int &miss) {         // missing count by reference
+    miss = 0;
+    for (int t = 0; orderStatus[idx] == 3 && t < ITEM_TYPES; t++) if (items[idx][t] > returned[idx][t]) miss += items[idx][t] - returned[idx][t];
+}
+static void printOrderLine(int i) {
+    int s = findStudent(orderReg[i]), qty = 0, miss = 0, bill = calcOrder(items[i], qty); countMissing(i, miss);
+    cout << " #" << orderId[i] << " | " << orderReg[i] << " " << (s != -1 ? getStudentName(s) : "?")
+         << " | " << qty << " pcs | Rs " << bill << " | " << STATUS_NAME[orderStatus[i]]
+         << (miss ? " | MISSING: " + to_string(miss) : "") << "\n";
+}
+static void printReceipt(ostream &out, int idx) {
+    int s = findStudent(orderReg[idx]), qty = 0, miss = 0, bill = calcOrder(items[idx], qty); countMissing(idx, miss);
+    out << "\n=== LAUNDRY RECEIPT #" << orderId[idx] << " ===\nStudent: "
+        << (s != -1 ? getStudentName(s) : "Unknown") << " (" << orderReg[idx] << ") | " << STATUS_NAME[orderStatus[idx]] << "\n";
+    for (int t = 0; t < ITEM_TYPES; t++) if (items[idx][t] > 0)
+        out << " " << left << setw(15) << ITEM_NAME[t] << right << setw(3) << items[idx][t]
+            << " x Rs " << setw(2) << itemRate[t] << " = Rs " << items[idx][t] * itemRate[t] << "\n";
+    out << "Total: " << qty << " items | Rs " << bill << "\n";
+    if (orderStatus[idx] == 3) out << (miss ? "MISSING ITEMS: " + to_string(miss) : "Return check: All OK") << "\n";
+    out << "===========================\n";
 }
 
 void loadLaundry() {
@@ -56,7 +82,18 @@ void saveLaundry() {
 }
 
 void laundryStudentMenu(int s) {
-    cout << "[My laundry for " << getStudentName(s) << " - coming soon]\n";
+    int reg = getStudentRegNo(s), ch;
+    do {
+        cout << "\nMY LAUNDRY - " << getStudentName(s) << " (Pending: " << countPending(0, reg) << " | Total: Rs " << getLaundryTotal(s) << ")\n";
+        int found = 0;
+        for (int i = 0; i < orderCount; i++) if (orderReg[i] == reg) { printOrderLine(i); found++; }
+        if (!found) cout << " No laundry orders yet.\n";
+        ch = readNum("[1] View receipt  [0] Back\nChoice: ");
+        if (ch == 1) {
+            int idx = searchOrder(0, orderCount - 1, readNum("Order ID: "));
+            if (idx != -1 && orderReg[idx] == reg) printReceipt(cout, idx); else cout << "Order not found.\n";
+        }
+    } while (ch != 0);
 }
 
 void laundryStaffMenu() {
