@@ -97,7 +97,52 @@ void laundryStudentMenu(int s) {
 }
 
 void laundryStaffMenu() {
-    cout << "[Laundry orders - coming soon]\n";
+    int ch;
+    do {
+        cout << "\nLAUNDRY STAFF (Orders: " << orderCount << " | Pending: " << countPending(0, 0) << ")\n"
+             << "[1] New order  [2] List  [3] Update status  [4] Return check  [5] Receipt  [0] Back\n";
+        ch = readNum("Choice: ");
+        if (ch == 1) {
+            int reg = readNum("Student reg #: ");
+            if (orderCount >= MAX_ORDERS || findStudent(reg) == -1) { cout << "Cannot create order.\n"; continue; }
+            int idx = orderCount, total = 0;
+            for (int t = 0; t < ITEM_TYPES; t++) { items[idx][t] = 0; returned[idx][t] = 0; }
+            for (int t = 0; t < ITEM_TYPES && total < MAX_ITEMS; t++) {
+                int c = readNum(" " + ITEM_NAME[t] + " (Rs " + to_string(itemRate[t]) + "): ");
+                while (c < 0 || total + c > MAX_ITEMS) c = readNum(" Enter 0-" + to_string(MAX_ITEMS - total) + ": ");
+                items[idx][t] = c; total += c;
+            }
+            if (total == 0) { cout << "Cancelled (0 items).\n"; continue; }
+            orderId[idx] = (idx == 0) ? 1001 : orderId[idx - 1] + 1; orderReg[idx] = reg; orderStatus[idx] = 0; orderCount++;
+            saveLaundry();
+            ofstream rf("data/receipt_" + to_string(orderId[idx]) + ".txt"); if (rf) printReceipt(rf, idx);
+            printReceipt(cout, idx);
+        } else if (ch == 2) {
+            for (int i = 0; i < orderCount; i++) printOrderLine(i);
+            if (!orderCount) cout << " No orders yet.\n";
+        } else if (ch >= 3 && ch <= 5) {
+            int idx = searchOrder(0, orderCount - 1, readNum("Order ID: "));
+            if (idx == -1) { cout << "Order not found.\n"; continue; }
+            if (ch == 3) {
+                int st = readNum("Status (0 Received, 1 Washing, 2 Ready, 3 Collected): ");
+                switch (st) {
+                    case 0: case 1: case 2: orderStatus[idx] = st; break;
+                    case 3: orderStatus[idx] = 3; for (int t = 0; t < ITEM_TYPES; t++) returned[idx][t] = items[idx][t]; break;
+                    default: cout << "Invalid status.\n"; continue;
+                }
+                saveLaundry(); cout << "Status updated to " << STATUS_NAME[st] << ".\n";
+            } else if (ch == 4) {
+                for (int t = 0; t < ITEM_TYPES; t++) {
+                    returned[idx][t] = 0; if (!items[idx][t]) continue;
+                    int r = readNum(" " + ITEM_NAME[t] + " returned (of " + to_string(items[idx][t]) + "): ");
+                    while (r < 0 || r > items[idx][t]) r = readNum(" Enter 0-" + to_string(items[idx][t]) + ": ");
+                    returned[idx][t] = r;
+                }
+                orderStatus[idx] = 3; int miss = 0; countMissing(idx, miss); saveLaundry();
+                cout << (miss ? "FLAGGED: " + to_string(miss) + " missing item(s) saved!\n" : "All items returned.\n");
+            } else printReceipt(cout, idx);
+        }
+    } while (ch != 0);
 }
 
 int getLaundryTotal(int s) {
