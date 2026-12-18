@@ -1,0 +1,5 @@
+2026122,Food,Daal was cold at dinner on 12 Nov,1
+2026151,Cleanliness,Washroom on C-floor not cleaned for two days,0
+2026115,Laundry,One towel missing from order 1002,0
+2026179,Food,Please add fruit to breakfast,0
+2026203,Other,Water cooler on D-floor not working,1
