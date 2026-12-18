@@ -11,7 +11,7 @@ using namespace std;
 // ---------- shared constants ----------
 const int MAX_STUDENTS = 200;
 const int MAX_STAFF    = 20;
-const int DAYS         = 31;   // days in a month for the mess grid
+const int DAYS         = 30;   // days in November (mess grid)
 const int ITEM_TYPES   = 6;    // shirt, trouser, shalwar kameez, bedsheet, towel, other
 const int MAX_ORDERS   = 500;
 
