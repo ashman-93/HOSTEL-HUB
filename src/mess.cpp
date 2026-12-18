@@ -98,15 +98,15 @@ void messStudentMenu(int s) {
         cout << "\n";
 
         int rows = (FIRST_DAY_COL + DAYS + 6) / 7;     // whole weeks, rounded up
-        for (int r = 0; r < rows; r++) {
+        for (int w = 0; w < rows; w++) {                 // w = week (row of the calendar)
             for (int c = 0; c < 7; c++) {                    // line 1: dates
-                int day = r * 7 + c - FIRST_DAY_COL + 1;
+                int day = w * 7 + c - FIRST_DAY_COL + 1;
                 if (day < 1 || day > DAYS) cout << setw(5) << " ";
                 else                             cout << setw(5) << day;
             }
             cout << "\n";
             for (int c = 0; c < 7; c++) {                    // line 2: IN / OUT
-                int day = r * 7 + c - FIRST_DAY_COL + 1;
+                int day = w * 7 + c - FIRST_DAY_COL + 1;
                 if (day < 1 || day > DAYS) cout << setw(5) << " ";
                 else cout << setw(5) << (attendance[r][day - 1] == 1 ? "IN" : "OUT");
             }
