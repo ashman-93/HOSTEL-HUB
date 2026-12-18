@@ -20,11 +20,13 @@ static int calcOrder(const int *row, int &qty) {       // pointer to item row + 
     qty = 0; int rs = 0; for (int t = 0; t < ITEM_TYPES; t++) { qty += *(row + t); rs += *(row + t) * itemRate[t]; } return rs;
 }
 static int searchOrder(int low, int high, int key) {   // recursive binary search
-    if (low > high) return -1; int mid = (low + high) / 2;
+    if (low > high) return -1;
+    int mid = (low + high) / 2;
     return (orderId[mid] == key) ? mid : (key < orderId[mid] ? searchOrder(low, mid - 1, key) : searchOrder(mid + 1, high, key));
 }
 static int countPending(int i, int reg) {              // recursive pending-item count
-    if (i >= orderCount) return 0; int qty = 0;
+    if (i >= orderCount) return 0;
+    int qty = 0;
     if (orderStatus[i] != 3 && (reg == 0 || orderReg[i] == reg)) calcOrder(items[i], qty);
     return qty + countPending(i + 1, reg);
 }
