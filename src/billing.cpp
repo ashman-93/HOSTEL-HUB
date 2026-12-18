@@ -134,7 +134,7 @@ void complaintMenu(int s) {
                 }
                 else {
                     // comma will mess up the file so replace it
-                    for (int i = 0; i < txt.length(); i++) {
+                    for (size_t i = 0; i < txt.length(); i++) {
                         if (txt[i] == ',') txt[i] = ';';
                     }
                     complaintStudent[complaintCount] = getStudentRegNo(s);
