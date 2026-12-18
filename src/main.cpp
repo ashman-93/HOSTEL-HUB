@@ -6,6 +6,17 @@ void studentMenu(int s);
 void staffMenu();
 void wardenMenu();
 
+// Reads a menu choice safely: if letters are typed, asks again instead of quitting.
+int readChoice() {
+    int x;
+    while (!(cin >> x)) {
+        cin.clear();               // reset cin's error flag
+        cin.ignore(1000, '\n');    // throw away the bad input
+        cout << " Please enter a number: ";
+    }
+    return x;
+}
+
 void loadAll() {
     loadUsers();
     loadMess();
@@ -30,7 +41,7 @@ int main() {
         cout << "==============================================\n";
         cout << " [1] Student login\n [2] Staff login\n [3] Warden login\n [0] Exit\n";
         cout << " Enter choice: ";
-        cin >> choice;
+        choice = readChoice();
 
         switch (choice) {
             case 1: {
@@ -61,7 +72,7 @@ void studentMenu(int s) {
         cout << "\nSTUDENT MENU - " << getStudentName(s) << "\n";
         cout << " [1] Mess in/out\n [2] My laundry\n [3] My bill\n [4] Complaints and ratings\n [0] Logout\n";
         cout << " Enter choice: ";
-        cin >> choice;
+        choice = readChoice();
         switch (choice) {
             case 1: messStudentMenu(s);    break;
             case 2: laundryStudentMenu(s); break;
@@ -78,7 +89,7 @@ void staffMenu() {
     do {
         cout << "\nSTAFF MENU\n [1] Mess: headcount and menu\n [2] Laundry orders\n [0] Logout\n";
         cout << " Enter choice: ";
-        cin >> choice;
+        choice = readChoice();
         switch (choice) {
             case 1: messStaffMenu();    break;
             case 2: laundryStaffMenu(); break;
@@ -93,7 +104,7 @@ void wardenMenu() {
     do {
         cout << "\nWARDEN MENU\n [1] Manage users\n [2] Reports\n [3] Set rates\n [0] Logout\n";
         cout << " Enter choice: ";
-        cin >> choice;
+        choice = readChoice();
         switch (choice) {
             case 1: wardenUserMenu();    break;
             case 2: wardenReportsMenu(); break;
