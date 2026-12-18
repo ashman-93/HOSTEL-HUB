@@ -8,8 +8,12 @@
 using namespace std;
 #include "hostelhub.h"
 
-int    attendance[MAX_STUDENTS][DAYS];   // 1 = IN, 0 = OUT
+// Rows are matched to students by REG #, not by list position, so registering
+// or removing a student never moves someone's attendance to another student.
+int    messReg[MAX_STUDENTS];             // reg # that owns each row
+int    attendance[MAX_STUDENTS][DAYS];    // 1 = IN, 0 = OUT
 int    guestMeals[MAX_STUDENTS];
+int    messCount = 0;                     // rows in use
 string menu[7][3];                        // day x (breakfast, lunch, dinner)
 
 
@@ -23,30 +27,40 @@ const string DAY_NAMES[7]  = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 const string MEAL_NAMES[3] = {"Breakfast", "Lunch", "Dinner"};
 
 
-// RECURSIVE: how many days in a row, ending at 'day', the student was OUT.
-int countOutStreak(int s, int day) {
+// Finds the mess row for student index s (looked up by reg #).
+// A student with no row yet (e.g. just registered) gets a new row: all IN, 0 guests.
+int messRow(int s) {
+    int reg = getStudentRegNo(s);
+    for (int r = 0; r < messCount; r++)
+        if (messReg[r] == reg) return r;
+    if (messCount >= MAX_STUDENTS) return 0;     // full (should not happen)
+    int r = messCount++;
+    messReg[r] = reg;
+    guestMeals[r] = 0;
+    for (int d = 0; d < DAYS; d++) attendance[r][d] = 1;
+    return r;
+}
+
+// RECURSIVE: how many days in a row, ending at 'day', the student in row r was OUT.
+int countOutStreak(int r, int day) {
     if (day < 1) return 0;                       // base case: before the month starts
-    if (attendance[s][day - 1] == 1) return 0;   // base case: student was IN
-    return 1 + countOutStreak(s, day - 1);       // OUT today + streak before it
+    if (attendance[r][day - 1] == 1) return 0;   // base case: student was IN
+    return 1 + countOutStreak(r, day - 1);       // OUT today + streak before it
 }
 
 void loadMess() {
-    // TODO: read data/mess_nov.txt into attendance[][] and guestMeals[],
-    //       read data/menu.txt into menu[7][3]. If a file is missing, mark everyone IN.
-    // 1. Defaults first: everyone IN, no guests, so the arrays never hold garbage
-    for (int s = 0; s < MAX_STUDENTS; s++) {
-        guestMeals[s] = 0;
-        for (int d = 0; d < DAYS; d++) attendance[s][d] = 1;
-    }
+    // 1. Defaults: no rows yet (a student without a row counts as all IN), menu TBD
+    messCount = 0;
     for (int d = 0; d < 7; d++)
         for (int k = 0; k < 3; k++) menu[d][k] = "TBD";
 
-    // 2. Overwrite the defaults with file data, only if the file exists
+    // 2. Each line of mess_nov.txt: regNo guestMeals d1 d2 ... (1 = IN, 0 = OUT)
     ifstream f("data/mess_nov.txt");
     if (f) {
-        for (int s = 0; s < MAX_STUDENTS; s++) {
-            if (!(f >> guestMeals[s])) break;          // file ended early
-            for (int d = 0; d < DAYS; d++) f >> attendance[s][d];
+        while (messCount < MAX_STUDENTS && f >> messReg[messCount]) {
+            f >> guestMeals[messCount];
+            for (int d = 0; d < DAYS; d++) f >> attendance[messCount][d];
+            messCount++;
         }
     }
 
@@ -58,11 +72,10 @@ void loadMess() {
 }
 
 void saveMess() {
-    // TODO: write attendance, guest meals and menu back to their files.
-     ofstream f("data/mess_nov.txt");
-    for (int s = 0; s < MAX_STUDENTS; s++) {
-        f << guestMeals[s];
-        for (int d = 0; d < DAYS; d++) f << ' ' << attendance[s][d];
+    ofstream f("data/mess_nov.txt");
+    for (int r = 0; r < messCount; r++) {
+        f << messReg[r] << ' ' << guestMeals[r];
+        for (int d = 0; d < DAYS; d++) f << ' ' << attendance[r][d];
         f << '\n';
     }
 
@@ -72,9 +85,7 @@ void saveMess() {
 }
 
 void messStudentMenu(int s) {
-    // TODO: show this student's calendar, mark a day / range OUT (cutoff: tomorrow onwards),
-    //       mark a day IN, request guest meals, show the out-streak (recursive countOutStreak).
-    cout << "[Mess menu for " << getStudentName(s) << " - coming soon]\n";
+    int r = messRow(s);                                  // this student's row
     int choice;
     do {
         // ---------- calendar ----------
@@ -97,13 +108,13 @@ void messStudentMenu(int s) {
             for (int c = 0; c < 7; c++) {                    // line 2: IN / OUT
                 int day = r * 7 + c - FIRST_DAY_COL + 1;
                 if (day < 1 || day > DAYS) cout << setw(5) << " ";
-                else cout << setw(5) << (attendance[s][day - 1] == 1 ? "IN" : "OUT");
+                else cout << setw(5) << (attendance[r][day - 1] == 1 ? "IN" : "OUT");
             }
             cout << "\n";
         }
 
         cout << "\n Days in: " << in << "    Days out: " << out
-             << "    Current out-streak: " << countOutStreak(s, TODAY) << "\n";
+             << "    Current out-streak: " << countOutStreak(r, TODAY) << "\n";
         cout << " Note: changes are allowed from tomorrow onwards.\n";
 
         // ---------- choice ----------
@@ -117,7 +128,7 @@ void messStudentMenu(int s) {
             if (!(cin >> day)) { cin.clear(); cin.ignore(10000, '\n'); day = -1; }
 
             if (day > TODAY && day <= DAYS) {          // tomorrow onwards only
-                attendance[s][day - 1] = (choice == 3) ? 1 : 0;
+                attendance[r][day - 1] = (choice == 3) ? 1 : 0;
                 saveMess();
                 cout << "\n Marked " << (choice == 3 ? "IN: " : "OUT: ") << day << " Nov.\n"
                      << " Saved to data/mess_nov.txt\n";
@@ -134,7 +145,7 @@ void messStudentMenu(int s) {
             if (!(cin >> to))   { cin.clear(); cin.ignore(10000, '\n'); to = -1; }
 
             if (from <= to && from > TODAY && to <= DAYS) {
-                for (int d = from; d <= to; d++) attendance[s][d - 1] = 0;
+                for (int d = from; d <= to; d++) attendance[r][d - 1] = 0;
                 saveMess();
                 cout << "\n Marked OUT: " << from << " Nov - " << to << " Nov ("
                      << (to - from + 1) << " days). Status: On leave\n"
@@ -146,14 +157,14 @@ void messStudentMenu(int s) {
         }
         else if (choice == 4) {                              // guest meals
             int n;
-            cout << " You have requested " << guestMeals[s] << " guest meal(s) so far.\n"
+            cout << " You have requested " << guestMeals[r] << " guest meal(s) so far.\n"
                  << " How many more (max " << MAX_GUESTS << " in total)? ";
             if (!(cin >> n)) { cin.clear(); cin.ignore(10000, '\n'); n = -1; }
 
-            if (n >= 1 && guestMeals[s] + n <= MAX_GUESTS) {
-                guestMeals[s] += n;
+            if (n >= 1 && guestMeals[r] + n <= MAX_GUESTS) {
+                guestMeals[r] += n;
                 saveMess();
-                cout << "\n Guest meals requested: " << guestMeals[s] << " in total.\n"
+                cout << "\n Guest meals requested: " << guestMeals[r] << " in total.\n"
                      << " Saved to data/mess_nov.txt\n";
             } else {
                 cout << "\n Not allowed. Total guest meals cannot exceed " << MAX_GUESTS << ".\n";
@@ -167,10 +178,7 @@ void messStudentMenu(int s) {
 
 
 void messStaffMenu() {
-    // TODO: tomorrow's headcount = sum of that day's column + guests,
-    //       7-day forecast, view and edit menu[7][3].
-    cout << "[Headcount and menu - coming soon]\n";
-      int choice;
+    int choice;
     do {
         // ---------- numbers ----------
         int tomorrow   = TODAY + 1;
@@ -179,9 +187,10 @@ void messStaffMenu() {
         int guests  = 0;
         int outDays = 0;
         for (int s = 0; s < registered; s++) {
-            guests += guestMeals[s];
+            int r = messRow(s);
+            guests += guestMeals[r];
             for (int d = 0; d < DAYS; d++)
-                if (attendance[s][d] == 0) { outOn[d]++; outDays++; }
+                if (attendance[r][d] == 0) { outOn[d]++; outDays++; }
         }
         int out     = outOn[tomorrow - 1];
         int cookFor = registered - out + guests;
@@ -211,7 +220,7 @@ void messStaffMenu() {
              << "  (est. Rs " << saved * MEAL_RATE << ")\n";
 
         // ---------- choice ----------
-        cout << "\n [1] Edit menu   [2] Laundry orders   [0] Logout\n\n Enter choice: ";
+        cout << "\n [1] Edit menu   [2] Laundry orders   [0] Back\n\n Enter choice: ";
         if (!(cin >> choice)) { cin.clear(); cin.ignore(10000, '\n'); choice = -1; }
 
         if (choice == 1) {                                   // view and edit menu[7][3]
@@ -255,14 +264,13 @@ void messStaffMenu() {
 }
 
 int getDaysIn(int s) {
-    // TODO: count the 1s in attendance[s][...] for the month.
-     int count = 0;
-    for (int d = 0; d < DAYS; d++)         // 30, not DAYS (31)
-        if (attendance[s][d] == 1) count++;
+    int r = messRow(s);
+    int count = 0;
+    for (int d = 0; d < DAYS; d++)
+        if (attendance[r][d] == 1) count++;
     return count;
 }
 
 int getGuestMeals(int s) {
-    // TODO: return guestMeals[s].
-    return guestMeals[s];
+    return guestMeals[messRow(s)];
 }
