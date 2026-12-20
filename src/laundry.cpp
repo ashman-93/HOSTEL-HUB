@@ -1,6 +1,7 @@
 // laundry.cpp - Module 3: Laundry Management
 // Owner: Syed Tayyab Hussain (2026744)
 #include "hostelhub.h"
+#include <cstdlib>    // exit
 #include <fstream>
 #include <iomanip>
 
@@ -14,7 +15,7 @@ int orderCount = 0;
 int itemRate[ITEM_TYPES] = {40, 40, 60, 80, 30, 50};   // Rs per item
 
 static int readNum(const string &msg) {
-    int x; cout << msg; while (!(cin >> x)) { cin.clear(); cin.ignore(1000, '\n'); cout << "Number: "; } return x;
+    int x; cout << msg; while (!(cin >> x)) { if (cin.eof()) exit(0); cin.clear(); cin.ignore(1000, '\n'); cout << "Number: "; } return x;
 }
 static int calcOrder(const int *row, int &qty) {       // pointer to item row + ref qty
     qty = 0; int rs = 0; for (int t = 0; t < ITEM_TYPES; t++) { qty += *(row + t); rs += *(row + t) * itemRate[t]; } return rs;
@@ -111,7 +112,7 @@ void laundryStaffMenu() {
             for (int t = 0; t < ITEM_TYPES; t++) { items[idx][t] = 0; returned[idx][t] = 0; }
             for (int t = 0; t < ITEM_TYPES && total < MAX_ITEMS; t++) {
                 int c = readNum(" " + ITEM_NAME[t] + " (Rs " + to_string(itemRate[t]) + "): ");
-                while (c < 0 || total + c > MAX_ITEMS) c = readNum(" Enter 0-" + to_string(MAX_ITEMS - total) + ": ");
+                while (c < 0 || c > MAX_ITEMS - total) c = readNum(" Enter 0-" + to_string(MAX_ITEMS - total) + ": ");
                 items[idx][t] = c; total += c;
             }
             if (total == 0) { cout << "Cancelled (0 items).\n"; continue; }
