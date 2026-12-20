@@ -1,6 +1,7 @@
 // billing.cpp - Module 4: Billing and Reports
 // Owner: Syed Umar Farooq (2026745)
 #include "hostelhub.h"
+#include <cstdlib>    // exit
 #include <fstream>
 #include <iomanip>
 
@@ -22,6 +23,7 @@ int getNumber(int low, int high) {
     int x;
     cin >> x;
     while (cin.fail() || x < low || x > high) {
+        if (cin.eof()) exit(0);   // input closed (Ctrl+Z): stop instead of looping forever
         cin.clear();
         cin.ignore(1000, '\n');
         cout << "Wrong input, try again: ";
@@ -260,6 +262,9 @@ void wardenReportsMenu() {
                     complaintResolved[id - 1] = 1;
                     saveBilling();
                     cout << "Complaint " << id << " resolved." << endl;
+                }
+                else if (id >= 1) {
+                    cout << "Complaint " << id << " is already resolved." << endl;
                 }
             }
         }
