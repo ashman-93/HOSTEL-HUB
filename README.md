@@ -1,20 +1,16 @@
-🏠 HOSTEL-HUB
-Smart Mess In/Out, Laundry Tracking & Billing System
+# 🏠 HOSTEL-HUB
+### Smart Mess In/Out, Laundry Tracking & Billing System
 
-**CS-101 Computing & Artificial Intelligence – Semester Project (Fall 2026)**
+**CS-101 Computing & Artificial Intelligence – Semester Project (Fall 2026)**  
 Ghulam Ishaq Khan Institute (GIKI) · BS (CS) Batch 36 · Instructor: M. Qasim Riaz
 
 ## 🧑‍🤝‍🧑 Team
 | Name | Reg # | Module |
 |---|---|---|
-
-| Ashman Shabir Awan | 2026140 |
-
-| Maaz Gohar | 2026320 |
-
-| Syed Tayyab Hussain | 2026744 |
-
-| Syed Umar Farooq | 2026745 |
+| Ashman Shabir Awan | 2026140 | User Management (`users.cpp`, `main.cpp`) |
+| Maaz Gohar | 2026320 | Mess Management (`mess.cpp`) |
+| Syed Tayyab Hussain | 2026744 | Laundry Management (`laundry.cpp`) |
+| Syed Umar Farooq | 2026745 | Billing and Reports (`billing.cpp`) |
 
 ---
 
@@ -83,21 +79,27 @@ HOSTEL-HUB/
 1. Clone or download this repository.
 2. Compile all source files, e.g. with g++:
    ```
-   g++ src/*.cpp -o HostelHub
+   g++ src/main.cpp src/users.cpp src/mess.cpp src/laundry.cpp src/billing.cpp -o HostelHub
    ```
    or open the files in Dev-C++ / Code::Blocks / VS Code and build.
 3. Run `HostelHub.exe` from the project folder so it can find the `data/` files.
 
----
+**Sample logins** (from the sample data in `data/`)
+| Role | Login |
+|---|---|
+| Student | `2026101` / `ahmed01` |
+| Staff (mess) | `501` / `mess501` |
+| Staff (laundry) | `502` / `laundry502` |
+| Warden | `warden` / `warden123` |
 
 ---
 
 ## 🚧 Project status
 - [x] Repository set up
-- [ ] Login and file handling
-- [ ] Mess in/out and headcount
-- [ ] Laundry tracking and receipts
-- [ ] Billing and reports
+- [x] Login and file handling
+- [x] Mess in/out and headcount
+- [x] Laundry tracking and receipts
+- [x] Billing and reports
 - [ ] Testing and documentation
 
 ## 🔮 Future work
