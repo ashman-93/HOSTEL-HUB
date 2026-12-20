@@ -7,6 +7,7 @@
 #include <iomanip>
 using namespace std;
 #include "hostelhub.h"
+#include <cstdlib>    // exit
 
 // Rows are matched to students by REG #, not by list position, so registering
 // or removing a student never moves someone's attendance to another student.
@@ -120,12 +121,12 @@ void messStudentMenu(int s) {
         // ---------- choice ----------
         cout << "\n [1] Mark day OUT   [2] Mark range OUT   [3] Mark day IN\n"
              << " [4] Guest meal     [0] Back\n\n Enter choice: ";
-        if (!(cin >> choice)) { cin.clear(); cin.ignore(10000, '\n'); choice = -1; }
+        if (!(cin >> choice)) { if (cin.eof()) exit(0); cin.clear(); cin.ignore(10000, '\n'); choice = -1; }
 
         if (choice == 1 || choice == 3) {                    // one day OUT or IN
             int day;
             cout << " Day (1-" << DAYS << "): ";
-            if (!(cin >> day)) { cin.clear(); cin.ignore(10000, '\n'); day = -1; }
+            if (!(cin >> day)) { if (cin.eof()) exit(0); cin.clear(); cin.ignore(10000, '\n'); day = -1; }
 
             if (day > TODAY && day <= DAYS) {          // tomorrow onwards only
                 attendance[r][day - 1] = (choice == 3) ? 1 : 0;
@@ -140,9 +141,9 @@ void messStudentMenu(int s) {
         else if (choice == 2) {                              // range OUT
             int from, to;
             cout << " From day : ";
-            if (!(cin >> from)) { cin.clear(); cin.ignore(10000, '\n'); from = -1; }
+            if (!(cin >> from)) { if (cin.eof()) exit(0); cin.clear(); cin.ignore(10000, '\n'); from = -1; }
             cout << " To day   : ";
-            if (!(cin >> to))   { cin.clear(); cin.ignore(10000, '\n'); to = -1; }
+            if (!(cin >> to))   { if (cin.eof()) exit(0); cin.clear(); cin.ignore(10000, '\n'); to = -1; }
 
             if (from <= to && from > TODAY && to <= DAYS) {
                 for (int d = from; d <= to; d++) attendance[r][d - 1] = 0;
@@ -159,9 +160,9 @@ void messStudentMenu(int s) {
             int n;
             cout << " You have requested " << guestMeals[r] << " guest meal(s) so far.\n"
                  << " How many more (max " << MAX_GUESTS << " in total)? ";
-            if (!(cin >> n)) { cin.clear(); cin.ignore(10000, '\n'); n = -1; }
+            if (!(cin >> n)) { if (cin.eof()) exit(0); cin.clear(); cin.ignore(10000, '\n'); n = -1; }
 
-            if (n >= 1 && guestMeals[r] + n <= MAX_GUESTS) {
+            if (n >= 1 && n <= MAX_GUESTS - guestMeals[r]) {     // no overflow with huge n
                 guestMeals[r] += n;
                 saveMess();
                 cout << "\n Guest meals requested: " << guestMeals[r] << " in total.\n"
@@ -221,7 +222,7 @@ void messStaffMenu() {
 
         // ---------- choice ----------
         cout << "\n [1] Edit menu   [2] Laundry orders   [0] Back\n\n Enter choice: ";
-        if (!(cin >> choice)) { cin.clear(); cin.ignore(10000, '\n'); choice = -1; }
+        if (!(cin >> choice)) { if (cin.eof()) exit(0); cin.clear(); cin.ignore(10000, '\n'); choice = -1; }
 
         if (choice == 1) {                                   // view and edit menu[7][3]
             cout << "\n WEEKLY MENU\n " << string(60, '-') << "\n";
@@ -236,10 +237,10 @@ void messStaffMenu() {
 
             int d, k;
             cout << "\n Day to edit (1=Mon ... 7=Sun, 0 = cancel): ";
-            if (!(cin >> d)) { cin.clear(); cin.ignore(10000, '\n'); d = 0; }
+            if (!(cin >> d)) { if (cin.eof()) exit(0); cin.clear(); cin.ignore(10000, '\n'); d = 0; }
             if (d >= 1 && d <= 7) {
                 cout << " Meal (1=Breakfast, 2=Lunch, 3=Dinner): ";
-                if (!(cin >> k)) { cin.clear(); cin.ignore(10000, '\n'); k = 0; }
+                if (!(cin >> k)) { if (cin.eof()) exit(0); cin.clear(); cin.ignore(10000, '\n'); k = 0; }
                 if (k >= 1 && k <= 3) {
                     cin.ignore(10000, '\n');                 // remove the Enter left by cin >>
                     cout << " New dish for " << DAY_NAMES[d - 1] << " " << MEAL_NAMES[k - 1] << ": ";
