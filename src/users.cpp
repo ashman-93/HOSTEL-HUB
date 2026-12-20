@@ -2,6 +2,7 @@
 // Owner: Ashman Shabir Awan (2026140)
 // Data owned here: student, staff and warden accounts.
 #include "hostelhub.h"
+#include <cstdlib>    // exit
 
 #include <fstream>    // read and write files
 #include <iomanip>    // setw, for neat tables
@@ -38,6 +39,12 @@ int    stuCount = 0;
 // Removes a hidden '\r' that Windows may leave at the end of a line
 void trimCR(string &s) {
     if (!s.empty() && s[s.size() - 1] == '\r') s.erase(s.size() - 1);
+}
+
+// Replaces commas with spaces, so a name like "Khan, Ali" can't break students.txt
+void removeCommas(string &s) {
+    for (size_t i = 0; i < s.length(); i++)
+        if (s[i] == ',') s[i] = ' ';
 }
 
 void loadUsers() {
@@ -123,6 +130,7 @@ int readInt(string prompt) {
     int x;
     cout << prompt;
     while (!(cin >> x)) {             // true when the user typed letters
+        if (cin.eof()) exit(0);   // input closed (Ctrl+Z): stop instead of looping forever
         cin.clear();                    //  reset cin's error flag
         cin.ignore(1000, '\n');        //  throw away the bad line
         cout << "Please enter a number: ";
@@ -227,6 +235,7 @@ void wardenUserMenu() {
 void registerStudent() {
     if (stuCount == MAX_STUDENTS) { cout << "Register is full.\n"; return; }
     int r = readInt("New registration #: ");
+    if (r <= 0) { cout << "Registration # must be a positive number.\n"; return; }
     if (findStudent(r) != -1) {
         cout << "That registration number already exists.\n";
         return;
@@ -235,7 +244,14 @@ void registerStudent() {
     cin.ignore();                    // eat the leftover Enter before getline
     cout << "Name: ";     getline(cin, stuName[stuCount]);
     cout << "Room: ";     getline(cin, stuRoom[stuCount]);
-    cout << "Password: "; cin >> stuPass[stuCount];
+    removeCommas(stuName[stuCount]);   // a comma would break the comma-separated file
+    removeCommas(stuRoom[stuCount]);
+    if (stuName[stuCount] == "" || stuRoom[stuCount] == "") {
+        cout << "Name and room cannot be empty. Student not registered.\n";
+        return;                         // stuCount not increased, so nothing is added
+    }
+    cout << "Password (no spaces): "; cin >> stuPass[stuCount];
+    cin.ignore(1000, '\n');           // drop anything typed after a space
     stuCount++;
     sortStudents();                  // keep the list in order for binary search
     saveUsers();                     // write the new student to file
@@ -246,8 +262,9 @@ void changePassword() {
     int r = readInt("Registration #: ");
     int s = findStudent(r);
     if (s == -1) { cout << "Not found.\n"; return; }
-    cout << "New password: ";
+    cout << "New password (no spaces): ";
     cin >> stuPass[s];
+    cin.ignore(1000, '\n');           // drop anything typed after a space
     saveUsers();
     cout << "Password changed.\n";
 }
