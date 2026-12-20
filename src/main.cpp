@@ -1,6 +1,7 @@
 // main.cpp - program start, main menu and role menus.
 // Owner: Module 1 (User Management)
 #include "hostelhub.h"
+#include <cstdlib>    // exit
 
 void studentMenu(int s);
 void staffMenu();
@@ -10,6 +11,7 @@ void wardenMenu();
 int readChoice() {
     int x;
     while (!(cin >> x)) {
+        if (cin.eof()) exit(0);   // input closed (Ctrl+Z): stop instead of looping forever
         cin.clear();               // reset cin's error flag
         cin.ignore(1000, '\n');    // throw away the bad input
         cout << " Please enter a number: ";
